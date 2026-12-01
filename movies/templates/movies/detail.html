@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Movie Details</title>
+
+    <style>
+        .movie-poster {
+            text-align: center;
+            margin: 20px auto;
+        }
+
+        .movie-poster img {
+            width: 250px;
+            height: 350px;
+            object-fit: cover;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+
+<body>
+{% if movie.poster %}
+    <div class="movie-poster">
+        <img src="{{ movie.poster.url }}" alt="{{ movie.title }} Poster">
+    </div>
+{% endif %}
+<h1>{{ movie.title }}</h1>
+
+
+<p>{{ movie.description }}</p>
+
+<p>
+    {{ movie.duration_minutes }} min |
+    {{ movie.age_certificate }} |
+    Rating: {{ movie.average_rating|floatformat:1 }}/5
+</p>
+
+{% if movie.youtube_embed_url %}
+<iframe width="560" height="315"
+src="{{ movie.youtube_embed_url }}"
+title="Trailer" allowfullscreen>
+</iframe>
+{% endif %}
+
+<h2>Similar Movies</h2>
+
+{% for m in similar %}
+<p>
+    <a href="{% url 'movie_detail' m.slug %}">
+        {{ m.title }}
+    </a>
+</p>
+{% endfor %}
+
+<h2>Available Shows</h2>
+
+{% for s in movie.shows.all %}
+
+<div style="border:1px solid #ddd; padding:15px; margin:10px 0;">
+
+    <p><b>Theatre:</b> {{ s.screen.theater }}</p>
+
+    <p><b>Screen:</b> {{ s.screen.name }}</p>
+
+    <p><b>Date & Time:</b> {{ s.starts_at }}</p>
+
+    <p><b>Ticket Price:</b> ₹{{ s.seat_price }}</p>
+
+    <a href="{% url 'seat_selection' s.id %}">
+        <button type="button">Book Tickets</button>
+    </a>
+
+</div>
+
+{% empty %}
+
+<p>No shows available currently.</p>
+
+{% endfor %}
+
+<hr>
+
+<h2>Give Your Review & Rating</h2>
+
+{% if user.is_authenticated %}
+
+<form id="reviewForm">
+    {% csrf_token %}
+
+    <label>Select Rating:</label>
+
+    <select id="rating" required>
+        <option value="">Choose Rating</option>
+        <option value="1">1 Star</option>
+        <option value="2">2 Stars</option>
+        <option value="3">3 Stars</option>
+        <option value="4">4 Stars</option>
+        <option value="5">5 Stars</option>
+    </select>
+
+    <br><br>
+
+    <label>Write Your Review:</label>
+
+    <br>
+
+    <textarea id="reviewText"
+    rows="5"
+    placeholder="Write your review here..."
+    required></textarea>
+
+    <br><br>
+
+    <button type="submit">Submit Review</button>
+</form>
+
+<p id="reviewMessage"></p>
+
+{% else %}
+
+<p>Please login to submit a review.</p>
+
+{% endif %}
+
+<h2>Customer Reviews</h2>
+
+{% for review in movie.reviews.all %}
+    <p>Rating: {{ review.rating }}/5</p>
+    <p>{{ review.text }}</p>
+    <hr>
+{% empty %}
+    <p>No reviews yet.</p>
+{% endfor %}
+
+<script>
+document.getElementById("reviewForm")?.addEventListener(
+    "submit", async function(e) {
+
+    e.preventDefault();
+
+    const rating = document.getElementById("rating").value;
+    const review = document.getElementById("reviewText").value;
+    const csrf = document.querySelector(
+        '[name=csrfmiddlewaretoken]'
+    ).value;
+
+    const response = await fetch(
+        "{% url 'add_review' movie.id %}",
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrf
+            },
+            body: JSON.stringify({
+                rating: rating,
+                text: review
+            })
+        }
+    );
+
+    const result = await response.json();
+
+    document.getElementById("reviewMessage").innerText =
+        response.ok
+        ? "Review submitted successfully!"
+        : JSON.stringify(result);
+
+    if (response.ok) {
+        location.reload();
+    }
+});
+</script>
+</body>
+</html>

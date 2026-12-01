@@ -1,0 +1,6 @@
+<!doctype html><html><head><title>Movie discovery</title></head><body>
+<h1>Now Showing & Movies</h1>
+<form><input name="q" placeholder="Search title" value="{{ request.GET.q }}"><input name="city" placeholder="City" value="{{ request.GET.city }}">
+<select name="sort"><option value="newest">Newest</option><option value="rating">Rating</option><option value="popular">Popularity</option></select><button>Search</button></form>
+<p>{{ count }} matching movies</p>{% for m in movies %}<article><h2><a href="{% url 'movie_detail' m.slug %}">{{ m.title }}</a></h2><p>{{ m.description|truncatewords:30 }}</p><p>{{ m.average_rating|floatformat:1 }}/5</p></article>{% empty %}<p>No movies found.</p>{% endfor %}
+<a href="/my-bookings/">My bookings</a> | <a href="/admin/">Admin</a></body></html>

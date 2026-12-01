@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Select Seats</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h1, h3 {
+            text-align: center;
+        }
+
+        .screen {
+            background: #333;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            margin: 35px auto;
+            width: 75%;
+            border-radius: 5px;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .box {
+            width: 14px;
+            height: 14px;
+            display: inline-block;
+            border-radius: 3px;
+        }
+
+        .available {
+            background: #22a06b;
+        }
+
+        .reserved {
+            background: #e6a23c;
+        }
+
+        .booked {
+            background: #dc3545;
+        }
+
+        .selected {
+            background: #2563eb !important;
+        }
+
+        .seat-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .seat-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .row-name {
+            width: 22px;
+            font-weight: bold;
+        }
+
+        .seat {
+            width: 42px;
+            height: 38px;
+            border: none;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .seat:disabled {
+            cursor: not-allowed;
+            opacity: 0.85;
+        }
+
+        .summary {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .reserve-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>{{ show.movie.title }}</h1>
+
+    <h3>
+        {{ show.screen.theater.name }} -
+        {{ show.screen.name }}
+    </h3>
+
+    <p style="text-align:center">
+        Ticket Price: ₹{{ show.seat_price }}
+    </p>
+
+    <div class="screen">
+        SCREEN THIS WAY
+    </div>
+
+    <div class="legend">
+
+        <span>
+            <i class="box available"></i>
+            Available
+        </span>
+
+        <span>
+            <i class="box reserved"></i>
+            Reserved
+        </span>
+
+        <span>
+            <i class="box booked"></i>
+            Booked
+        </span>
+
+        <span>
+            <i class="box selected"></i>
+            Selected
+        </span>
+
+    </div>
+
+    <div id="seat-container" class="seat-container">
+        Loading seats...
+    </div>
+
+    <div class="summary">
+
+        <h3>Booking Summary</h3>
+
+        <p id="selected-seats">
+            Selected Seats: None
+        </p>
+
+        <p id="total">
+            Total: ₹0
+        </p>
+
+        <button
+            class="reserve-btn"
+            onclick="reserveSeats()"
+        >
+            Reserve Seats
+        </button>
+
+    </div>
+
+    <p id="message"></p>
+
+    <input
+        type="hidden"
+        id="csrf-token"
+        value="{{ csrf_token }}"
+    >
+
+</div>
+
+<script>
+
+const showId = "{{ show.id }}";
+
+const availabilityUrl =
+    "{% url 'seat_availability' show.id %}";
+
+const reserveUrl =
+    "{% url 'reserve' show.id %}";
+
+const paymentUrlTemplate =
+    "{% url 'payment_page' 'BOOKING_ID_PLACEHOLDER' %}";
+
+let selectedSeats = [];
+let seatPrice = 0;
+
+
+async function loadSeats() {
+
+    try {
+
+        const response = await fetch(availabilityUrl);
+
+        if (!response.ok) {
+            throw new Error("Could not load seats.");
+        }
+
+        const data = await response.json();
+
+        seatPrice = Number(data.price);
+
+        const container =
+            document.getElementById("seat-container");
+
+        container.innerHTML = "";
+
+        const rows = {};
+
+        data.seats.forEach(seat => {
+
+            if (!rows[seat.row]) {
+                rows[seat.row] = [];
+            }
+
+            rows[seat.row].push(seat);
+
+        });
+
+        Object.keys(rows).forEach(row => {
+
+            const rowDiv = document.createElement("div");
+            rowDiv.className = "seat-row";
+
+            const rowLabel = document.createElement("span");
+            rowLabel.className = "row-name";
+            rowLabel.textContent = row;
+
+            rowDiv.appendChild(rowLabel);
+
+            rows[row].forEach(seat => {
+
+                const button = document.createElement("button");
+
+                button.className = "seat";
+                button.textContent = seat.number;
+
+                const isSelected =
+                    selectedSeats.includes(seat.id);
+
+                if (isSelected && seat.status === "available") {
+                    button.classList.add("selected");
+                } else {
+                    button.classList.add(seat.status);
+                }
+
+                if (seat.status !== "available") {
+
+                    button.disabled = true;
+
+                    selectedSeats = selectedSeats.filter(
+                        id => id !== seat.id
+                    );
+
+                }
+
+                button.onclick = function() {
+
+                    if (selectedSeats.includes(seat.id)) {
+
+                        selectedSeats =
+                            selectedSeats.filter(
+                                id => id !== seat.id
+                            );
+
+                    } else {
+
+                        selectedSeats.push(seat.id);
+
+                    }
+
+                    loadSeats();
+
+                    updateSummary();
+
+                };
+
+                rowDiv.appendChild(button);
+
+            });
+
+            container.appendChild(rowDiv);
+
+        });
+
+        updateSummary();
+
+    } catch (error) {
+
+        document.getElementById("message").textContent =
+            error.message;
+
+    }
+
+}
+
+
+function updateSummary() {
+
+    document.getElementById("selected-seats").textContent =
+        "Selected Seats: " + selectedSeats.length;
+
+    document.getElementById("total").textContent =
+        "Total: ₹" + (selectedSeats.length * seatPrice);
+
+}
+
+
+async function reserveSeats() {
+
+    if (selectedSeats.length === 0) {
+
+        alert("Please select at least one seat.");
+
+        return;
+
+    }
+
+    const message =
+        document.getElementById("message");
+
+    const reserveButton =
+        document.querySelector(".reserve-btn");
+
+    reserveButton.disabled = true;
+
+    message.textContent = "Reserving seats...";
+
+    try {
+
+        const response = await fetch(reserveUrl, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken":
+                    document.getElementById("csrf-token").value
+            },
+
+            body: JSON.stringify({
+                seat_ids: selectedSeats
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error || "Reservation failed."
+            );
+
+        }
+
+        message.textContent =
+            "Seats reserved successfully! Redirecting...";
+
+        const paymentUrl = paymentUrlTemplate.replace(
+            "BOOKING_ID_PLACEHOLDER",
+            encodeURIComponent(data.booking_id)
+        );
+
+        window.location.href = paymentUrl;
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+        reserveButton.disabled = false;
+
+        await loadSeats();
+
+    }
+
+}
+
+
+loadSeats();
+
+
+setInterval(loadSeats, 5000);
+
+</script>
+</body>
+</html>

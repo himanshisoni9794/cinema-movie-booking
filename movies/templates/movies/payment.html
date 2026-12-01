@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Payment</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f4f4;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 550px;
+            margin: 40px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2563eb;
+        }
+
+        .details {
+            background: #f8fafc;
+            padding: 18px;
+            border-radius: 8px;
+            line-height: 2;
+        }
+
+        .amount {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin: 25px 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 17px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: gray;
+            cursor: not-allowed;
+        }
+
+        #message {
+            text-align: center;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Complete Your Payment</h1>
+
+    <div class="details">
+
+        <p><b>Movie:</b> {{ show.movie.title }}</p>
+
+        <p><b>Theatre:</b>
+            {{ show.screen.theater.name }}
+        </p>
+
+        <p><b>Screen:</b>
+            {{ show.screen.name }}
+        </p>
+
+        <p><b>Date & Time:</b>
+            {{ show.starts_at|date:"d M Y, h:i A" }}
+        </p>
+
+        <p><b>Seats:</b>
+            {% for reservation in reservations %}
+                {{ reservation.seat }}{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+        </p>
+
+        <p><b>Booking ID:</b>
+            {{ booking.booking_id }}
+        </p>
+
+    </div>
+
+    <div class="amount">
+        Total: ₹{{ booking.amount }}
+    </div>
+
+   
+<form>
+    {% csrf_token %}
+    <button type="button" id="pay-button" onclick="startPayment()">
+        Pay Now
+    </button>
+</form>
+    <p id="message"></p>
+
+</div>
+<script>
+async function startPayment() {
+    const button = document.getElementById("pay-button");
+    const message = document.getElementById("message");
+
+    button.disabled = true;
+    button.innerText = "Processing...";
+    message.textContent = "Please wait...";
+
+    const csrfToken = document.querySelector(
+        '[name=csrfmiddlewaretoken]'
+    ).value;
+
+    try {
+        const response = await fetch(
+            "{% url 'demo_payment' booking.booking_id %}",
+            {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": csrfToken,
+                    "Content-Type": "application/json"
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Payment failed.");
+        }
+
+        message.textContent = "Transaction Successful!";
+
+        alert("Demo payment successful! No real money was charged.");
+
+        window.location.href =
+            "{% url 'booking_ticket' booking.booking_id %}";
+
+    } catch (error) {
+        message.textContent = error.message;
+        button.disabled = false;
+        button.innerText = "Pay Now";
+    }
+}
+</script>
+</body>
+</html>

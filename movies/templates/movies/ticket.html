@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Movie Ticket</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f1f5f9;
+            padding: 30px;
+        }
+
+        .ticket {
+            max-width: 550px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px dashed #2563eb;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2563eb;
+        }
+
+        .success {
+            text-align: center;
+            color: green;
+            font-weight: bold;
+        }
+
+        .details {
+            line-height: 2.2;
+            margin-top: 25px;
+        }
+
+        .buttons {
+            text-align: center;
+            margin-top: 25px;
+        }
+
+        button {
+            padding: 12px 22px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+
+            .buttons {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="ticket">
+
+    <h1>Movie Ticket</h1>
+
+    <p class="success">Booking Confirmed!</p>
+
+    <hr>
+
+    <div class="details">
+
+        <p><b>Movie:</b> {{ booking.show.movie.title }}</p>
+
+        <p><b>Theatre:</b>
+            {{ booking.show.screen.theater.name }}
+        </p>
+
+        <p><b>Screen:</b>
+            {{ booking.show.screen.name }}
+        </p>
+
+        <p><b>Date:</b>
+            {{ booking.show.starts_at|date:"d M Y" }}
+        </p>
+
+        <p><b>Time:</b>
+            {{ booking.show.starts_at|date:"h:i A" }}
+        </p>
+
+        <p><b>Seats:</b>
+            {% for r in reservations %}
+                {{ r.seat }}{% if not forloop.last %}, {% endif %}
+            {% endfor %}
+        </p>
+
+        <p><b>Booking ID:</b>
+            {{ booking.booking_id }}
+        </p>
+
+        <p><b>Total Amount:</b>
+            ₹{{ booking.amount }}
+        </p>
+
+        <p><b>Status:</b> CONFIRMED</p>
+
+    </div>
+
+    <hr>
+
+    <h3 style="text-align:center">
+        Enjoy Your Movie!
+    </h3>
+
+    <div class="buttons">
+
+        <button onclick="window.print()">
+            Print Ticket
+        </button>
+
+        <br><br>
+
+        <a href="{% url 'my_bookings' %}">
+            Back to My Bookings
+        </a>
+
+    </div>
+  
+</div>
+
+</body>
+</html>

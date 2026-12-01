@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Bookings</title>
+</head>
+<body>
+
+<h1>My Bookings</h1>
+
+{% for b in bookings %}
+
+<div style="border:1px solid #ccc; padding:20px; margin:15px;">
+
+    <h3>{{ b.show.movie.title }}</h3>
+
+    <p>Booking ID: {{ b.booking_id }}</p>
+
+    <p>Status: {{ b.status }}</p>
+
+    <p>Amount: ₹{{ b.amount }}</p>
+
+    <p>Date: {{ b.show.starts_at }}</p>
+
+    {% if b.status == "CONFIRMED" %}
+
+        <a href="{% url 'booking_ticket' b.booking_id %}">
+            View Ticket
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% empty %}
+
+<p>No bookings yet.</p>
+
+{% endfor %}
+
+</body>
+</html>

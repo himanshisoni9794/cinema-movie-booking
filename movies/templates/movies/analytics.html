@@ -1,0 +1,5 @@
+<!doctype html><html><body><h1>Business analytics</h1><form><label>From <input type="date" name="start"></label><label>To <input type="date" name="end"></label><button>Filter</button></form>
+<p>Revenue: ₹{{ totals.revenue|default:0 }} | Confirmed bookings: {{ totals.bookings }}</p>
+<a href="{% url 'export_csv' %}?start={{ request.GET.start }}&end={{ request.GET.end }}">Export CSV</a>
+<h2>Daily trend</h2>{% for d in by_day %}<p>{{ d.day }}: ₹{{ d.revenue }} ({{ d.bookings }} bookings)</p>{% endfor %}
+<h2>Top movies</h2>{% for m in top_movies %}<p>{{ m.show__movie__title }} — {{ m.bookings }}</p>{% endfor %}</body></html>
